@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NextStep Advisor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="index.css">
+<script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.21.0"
+  }
+}
+</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.3.136/pdf.min.mjs" type="module"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>NextStep Advisor</h1>
+            <p>Your AI-powered guide to resume feedback, career assessment, and job searching.</p>
+        </header>
+
+        <section id="api-key-manager">
+            <div id="api-key-section">
+                <h3><i class="fas fa-key"></i> Gemini API Key Required</h3>
+                <p>To run this app locally, please provide your Google AI Studio API key. Your key is stored only in your browser for this session.</p>
+                <div class="api-key-input-container">
+                    <input type="password" id="api-key-input" placeholder="Enter your API Key here...">
+                    <button id="save-api-key-button">Save Key</button>
+                </div>
+            </div>
+            <div id="api-key-status" style="display: none;">
+                <p><i class="fas fa-check-circle"></i> API Key is set for this session. <button id="edit-api-key-button">Edit</button></p>
+            </div>
+        </section>
+
+        <nav class="tabs">
+            <button class="tab-link active" data-tab="analyzer">
+                <i class="fas fa-file-alt"></i> Resume Analyser
+            </button>
+            <button class="tab-link" data-tab="coach">
+                <i class="fas fa-comments"></i> AI Career Coach
+            </button>
+            <button class="tab-link" data-tab="assessment">
+                <i class="fas fa-tasks"></i> Career Assessment
+            </button>
+            <button class="tab-link" data-tab="jobSearch">
+                <i class="fas fa-briefcase"></i> Job Search
+            </button>
+            <button class="tab-link" data-tab="roadmap">
+                <i class="fas fa-route"></i> Career Roadmap
+            </button>
+        </nav>
+
+        <main>
+            <!-- Resume Analyzer Content -->
+            <div id="analyzer" class="tab-content active">
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="resume-upload" class="file-upload-label">
+                            <i class="fas fa-file-upload"></i> Upload Your Resume (PDF)
+                        </label>
+                        <input type="file" id="resume-upload" accept=".pdf">
+                        <span id="file-name" class="file-name-display">No file chosen</span>
+                    </div>
+                    <div class="input-group">
+                        <label for="job-description-input">
+                            <i class="fas fa-bullseye"></i> Target Job Description
+                        </label>
+                        <textarea id="job-description-input" placeholder="Paste the ideal job description here..." rows="15"></textarea>
+                    </div>
+                </div>
+                <button id="analyze-button">
+                    <i class="fas fa-cogs"></i> Generate Analysis & Roadmap
+                </button>
+                <div id="analyzer-loader" class="loader-container" style="display: none;">
+                    <div class="loader"></div>
+                    <p>Analyzing your documents and building your roadmap...</p>
+                </div>
+                <div id="analyzer-output" class="output-container"></div>
+                <div id="analyzer-actions" class="output-actions" style="display: none;">
+                    <button id="save-data-button">
+                        <i class="fas fa-save"></i> Save Extracted Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI Career Coach (Chat) Content -->
+            <div id="coach" class="tab-content">
+                <div id="coach-chat-container">
+                    <!-- Chat messages will be appended here -->
+                    <div class="chat-message ai-message">
+                        <p>Hello! I'm your AI Career Coach. To get started, please tell me a bit about your career interests or what you're trying to figure out. For example, "I'm a software developer looking for a change," or "I'm not sure what to do with my design skills."</p>
+                    </div>
+                </div>
+                <div id="coach-loader" class="loader-container" style="display: none;">
+                    <div class="loader"></div>
+                </div>
+                <form id="coach-chat-form">
+                    <input type="text" id="coach-chat-input" placeholder="Tell the coach about your goals..." required>
+                    <button type="submit" id="coach-send-button"><i class="fas fa-paper-plane"></i></button>
+                </form>
+            </div>
+
+            <!-- New Career Assessment (Questionnaire) Content -->
+            <div id="assessment" class="tab-content">
+                <div class="assessment-intro">
+                    <h3>Find Your Path</h3>
+                    <p>Answer the questions below to receive personalized career recommendations based on your unique profile.</p>
+                </div>
+                <form id="assessment-form">
+                    <fieldset>
+                        <legend>Personal Interests</legend>
+                        <div class="input-group">
+                            <label for="q-interest">Which of these activities sounds most appealing?</label>
+                            <select id="q-interest">
+                                <option value="solving-puzzles">Solving complex logical puzzles and problems.</option>
+                                <option value="creating-visuals">Designing beautiful and user-friendly visuals.</option>
+                                <option value="organizing-data">Analyzing data to find trends and insights.</option>
+                                <option value="building-things">Building and creating tangible products or software.</option>
+                                <option value="helping-people">Helping and communicating with people directly.</option>
+                            </select>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Core Skills</legend>
+                        <div class="input-group">
+                            <label for="q-skill">Which skill do you feel is your strongest?</label>
+                            <select id="q-skill">
+                                <option value="analytical-thinking">Analytical and critical thinking.</option>
+                                <option value="communication">Strong verbal and written communication.</option>
+                                <option value="creativity">Creativity and innovative thinking.</option>
+                                <option value="technical-proficiency">Technical proficiency with specific tools/languages.</option>
+                                <option value="leadership">Leadership and project management.</option>
+                            </select>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Work Environment</legend>
+                        <div class="input-group">
+                            <label for="q-environment">What kind of work environment do you thrive in?</label>
+                            <select id="q-environment">
+                                <option value="collaborative">A highly collaborative, team-oriented environment.</option>
+                                <option value="independent">An independent role with a lot of autonomy.</option>
+                                <option value="fast-paced">A fast-paced, dynamic, and ever-changing setting.</option>
+                                <option value="structured">A stable, structured, and predictable environment.</option>
+                                <option value="remote">A fully remote or flexible work setting.</option>
+                            </select>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Career Values</legend>
+                        <div class="input-group">
+                            <label for="q-value">What is most important to you in a career?</label>
+                            <select id="q-value">
+                                <option value="work-life-balance">Excellent work-life balance.</option>
+                                <option value="high-salary">High earning potential and financial growth.</option>
+                                <option value="job-security">Job security and stability.</option>
+                                <option value="making-impact">Making a positive impact on the world or community.</option>
+                                <option value="continuous-learning">Opportunities for continuous learning and skill growth.</option>
+                            </select>
+                        </div>
+                    </fieldset>
+                </form>
+                 <button id="get-assessment-button">
+                    <i class="fas fa-magic"></i> Get Career Recommendations
+                </button>
+                <div id="assessment-loader" class="loader-container" style="display: none;">
+                    <div class="loader"></div>
+                    <p>Analyzing your answers to find the perfect career...</p>
+                </div>
+                <div id="assessment-output" class="output-container"></div>
+            </div>
+
+            <!-- Job Search Content -->
+            <div id="jobSearch" class="tab-content">
+                <div class="job-search-form">
+                    <div class="input-group main-inputs">
+                        <label for="keywords-input"><i class="fas fa-keyboard"></i> Job Title / Keywords</label>
+                        <input type="text" id="keywords-input" placeholder="e.g., 'Software Engineer'">
+                    </div>
+                    <div class="input-group main-inputs">
+                        <label for="location-input"><i class="fas fa-map-marker-alt"></i> Location (Optional)</label>
+                        <input type="text" id="location-input" placeholder="e.g., 'San Francisco, CA'">
+                    </div>
+                    <div class="input-group filter-inputs">
+                        <label for="experience-level">Experience Level</label>
+                        <select id="experience-level">
+                            <option value="any">Any</option>
+                            <option value="entry-level">Entry-level</option>
+                            <option value="mid-level">Mid-level</option>
+                            <option value="senior">Senior</option>
+                        </select>
+                    </div>
+                    <div class="input-group filter-inputs">
+                        <label for="company-size">Company Size</label>
+                        <select id="company-size">
+                            <option value="any">Any</option>
+                            <option value="startup">Startup (1-50)</option>
+                            <option value="small">Small (51-200)</option>
+                            <option value="medium">Medium (201-1000)</option>
+                            <option value="large">Large (1001+)</option>
+                        </select>
+                    </div>
+                    <div class="input-group filter-inputs">
+                        <label for="date-posted">Date Posted</label>
+                        <select id="date-posted">
+                            <option value="any">Anytime</option>
+                            <option value="24 hours">Last 24 hours</option>
+                            <option value="7 days">Last 7 days</option>
+                            <option value="14 days">Last 14 days</option>
+                        </select>
+                    </div>
+                     <button id="job-search-button">
+                        <i class="fas fa-search"></i> Search Jobs
+                    </button>
+                </div>
+                <div id="job-search-loader" class="loader-container" style="display: none;">
+                    <div class="loader"></div>
+                    <p>Searching for relevant job opportunities...</p>
+                </div>
+                <div id="job-search-output" class="output-container"></div>
+            </div>
+
+            <!-- Career Roadmap Content -->
+            <div id="roadmap" class="tab-content">
+                <div class="roadmap-generator-form">
+                    <div class="input-group">
+                        <label for="career-goal-input"><i class="fas fa-bullseye"></i> Enter Your Target Career Goal</label>
+                        <input type="text" id="career-goal-input" placeholder="e.g., 'Data Analyst', 'UX Designer'">
+                    </div>
+                    <button id="generate-roadmap-button">
+                        <i class="fas fa-project-diagram"></i> Generate Career Roadmap
+                    </button>
+                </div>
+                <div id="roadmap-loader" class="loader-container" style="display: none;">
+                    <div class="loader"></div>
+                    <p>Building your personalized career roadmap...</p>
+                </div>
+                <div id="roadmap-output" class="output-container"></div>
+                <div id="roadmap-actions" class="output-actions" style="display: none;">
+                    <button id="export-roadmap-button">
+                        <i class="fas fa-camera-retro"></i> Export as Image
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script type="module" src="index.tsx"></script>
+</body>
+</html>
